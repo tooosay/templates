@@ -1,0 +1,10 @@
+*/flake.lock
+
+# scratch
+/result
+/result-*
+.direnv/
+
+# AI tools
+.claude/*
+.codex/*
