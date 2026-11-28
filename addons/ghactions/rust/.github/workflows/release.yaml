@@ -1,0 +1,120 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  # To re-run a release, pick its tag under "Use workflow from"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  validate:
+    name: Validate
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      prerelease: ${{ steps.release.outputs.prerelease }}
+      mode: ${{ steps.release.outputs.mode }}
+      packages: ${{ steps.release.outputs.packages }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust (rust-toolchain.toml)
+        run: rustup toolchain install
+
+      - name: Validate release
+        id: release
+        env:
+          CRATES_PUBLISH_MODE: ${{ vars.CRATES_PUBLISH_MODE }}
+        run: bash .github/scripts/validate-release.sh
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Run tests
+        run: cargo test --workspace --locked
+
+  publish-oidc:
+    name: Publish (Trusted Publishing)
+    needs: validate
+    if: ${{ needs.validate.outputs.packages != '' && needs.validate.outputs.mode == 'oidc' }}
+    runs-on: ubuntu-latest
+    environment: publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust (rust-toolchain.toml)
+        run: rustup toolchain install
+
+      - name: Publish
+        uses: $/.github/actions/publish-crates-oidc
+        with:
+          packages: ${{ needs.validate.outputs.packages }}
+
+  # Only for a crate's first publish: repository variable CRATES_PUBLISH_MODE=token
+  publish-token:
+    name: Publish (API token)
+    needs: validate
+    if: ${{ needs.validate.outputs.packages != '' && needs.validate.outputs.mode == 'token' }}
+    runs-on: ubuntu-latest
+    environment: publish
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust (rust-toolchain.toml)
+        run: rustup toolchain install
+
+      - name: Publish
+        uses: $/.github/actions/publish-crates
+        with:
+          token: ${{ secrets.CRATES_IO_TOKEN }}
+          packages: ${{ needs.validate.outputs.packages }}
+
+  github-release:
+    name: Create GitHub Release
+    needs: [validate, publish-oidc, publish-token]
+    if: >-
+      ${{
+        !cancelled() &&
+        needs.validate.result == 'success' &&
+        (
+          needs.validate.outputs.packages == '' ||
+          needs.publish-oidc.result == 'success' ||
+          needs.publish-token.result == 'success'
+        )
+      }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create release
+        uses: $/.github/actions/release-github
+        with:
+          tag: ${{ needs.validate.outputs.tag }}
+          prerelease: ${{ needs.validate.outputs.prerelease }}

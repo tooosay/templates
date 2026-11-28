@@ -1,0 +1,14 @@
+# Keeps action pins inside addons/ current. Not part of any template.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - /addons/ghactions/rust
+      - /addons/ghactions/rust/.github/actions/*
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

@@ -1,0 +1,38 @@
+name: GitHub Release
+description: Create a GitHub Release using an existing tag (no checkout needed)
+
+inputs:
+  tag:
+    description: An existing Git tag to release
+    required: true
+  prerelease:
+    description: Whether this is a SemVer pre-release
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Create GitHub Release
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        TAG: ${{ inputs.tag }}
+        PRERELEASE: ${{ inputs.prerelease }}
+      run: |
+        set -euo pipefail
+
+        # Re-runs, or a release made in the web UI, must not fail here
+        if gh release view "$TAG" >/dev/null 2>&1; then
+          echo "Release $TAG already exists, skipping"
+          exit 0
+        fi
+
+        args=(release create "$TAG" --verify-tag --generate-notes)
+        case "$PRERELEASE" in
+          true) args+=(--prerelease --latest=false) ;;
+          false) ;;
+          *) echo "::error::Invalid prerelease flag: $PRERELEASE"; exit 1 ;;
+        esac
+
+        gh "${args[@]}"
