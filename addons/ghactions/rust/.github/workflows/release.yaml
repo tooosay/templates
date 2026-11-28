@@ -29,15 +29,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # full history: the tag must be on the default branch
           persist-credentials: false
 
       - name: Install Rust (rust-toolchain.toml)
         run: rustup toolchain install
 
-      - name: Validate release
+      - name: Validate release (incl. cargo publish --dry-run)
         id: release
         env:
           CRATES_PUBLISH_MODE: ${{ vars.CRATES_PUBLISH_MODE }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: bash .github/scripts/validate-release.sh
 
       - name: Check formatting

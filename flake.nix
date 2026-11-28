@@ -21,16 +21,16 @@
         description = "Addon: GitHub Actions CI + crates.io release for Rust";
         welcomeText = ''
           # GitHub Actions for Rust
-          CI runs on `main` and PRs. Pushing tag `vX.Y.Z` (= Cargo version) publishes to crates.io
+          CI runs on `main` and PRs. Pushing tag `vX.Y.Z` (= Cargo version, on `main`) publishes to crates.io
           via Trusted Publishing, then creates a GitHub Release.
 
-          Check before tagging: `bash .github/scripts/validate-release.sh vX.Y.Z`
+          Check before tagging (after `git fetch`): `bash .github/scripts/validate-release.sh vX.Y.Z`
           Tag with git (`git tag vX.Y.Z && git push origin vX.Y.Z`), not the Releases page:
           a release made there stays even if validation fails.
 
           ## Repository settings
           - Environment `publish`: allow deployments from tags `v*` only
-          - Ruleset: restrict who can create `v*` tags
+          - Tag ruleset on `v*`: restrict creation, block updates and deletions
 
           ## First release of a new crate
           1. crates.io token: scopes `publish-new` + `publish-update`, limited to the crate, short expiry
