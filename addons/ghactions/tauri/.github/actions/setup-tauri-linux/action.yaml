@@ -1,0 +1,35 @@
+name: Setup Tauri (Linux)
+description: Install Tauri's Linux libraries, Rust (rust-toolchain.toml), pnpm, Node and the frontend dependencies. Needs a checkout first.
+
+runs:
+  using: composite
+  steps:
+    - name: Install Tauri's Linux libraries
+      shell: bash
+      run: |
+        set -euo pipefail
+
+        sudo apt-get update
+        sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf
+
+    - name: Install Rust (rust-toolchain.toml)
+      shell: bash
+      run: rustup toolchain install
+
+    - name: Cache Rust dependencies
+      uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        workspaces: src-tauri -> target
+
+    - name: Install pnpm (version from package.json "packageManager")
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+    - name: Install Node
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: lts/*
+        cache: pnpm
+
+    - name: Install frontend dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile

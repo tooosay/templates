@@ -1,0 +1,104 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  # To re-run a release, pick its tag under "Use workflow from"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  MANIFEST: src-tauri/Cargo.toml
+
+jobs:
+  validate:
+    name: Validate
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      prerelease: ${{ steps.release.outputs.prerelease }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history: the tag must be on the default branch
+          persist-credentials: false
+
+      - name: Install Rust (rust-toolchain.toml)
+        run: rustup toolchain install
+
+      - name: Validate release
+        id: release
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: bash .github/scripts/validate-release.sh
+
+      # Needs the checkout above: it reads rust-toolchain.toml, package.json and the lockfiles
+      - name: Setup Tauri (Linux)
+        uses: $/.github/actions/setup-tauri-linux
+
+      # tauri::generate_context! needs the built frontend, so this runs before clippy
+      - name: Build frontend
+        run: pnpm build
+
+      - name: Check formatting
+        run: cargo fmt --manifest-path "$MANIFEST" --all -- --check
+
+      - name: Run Clippy
+        run: cargo clippy --manifest-path "$MANIFEST" --workspace --all-targets --locked -- -D warnings
+
+      - name: Run tests
+        run: cargo test --manifest-path "$MANIFEST" --workspace --locked
+
+  build:
+    name: Build & draft GitHub Release (Linux)
+    needs: validate
+    # The AppImage needs at least this runner's glibc on the user's machine
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: write # create the draft release and upload assets
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check updater signing key
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$TAURI_SIGNING_PRIVATE_KEY" ]]; then
+            echo "::error::Secret TAURI_SIGNING_PRIVATE_KEY is missing in environment 'release'"
+            exit 1
+          fi
+
+      # Needs the checkout above: it reads rust-toolchain.toml, package.json and the lockfiles
+      - name: Setup Tauri (Linux)
+        uses: $/.github/actions/setup-tauri-linux
+
+      # A draft is not "latest", so installed apps see the update only after you publish it
+      - name: Build, sign and upload to a draft release
+        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tauriScript: pnpm tauri
+          tagName: ${{ needs.validate.outputs.tag }}
+          releaseName: ${{ needs.validate.outputs.tag }}
+          releaseDraft: true
+          prerelease: ${{ needs.validate.outputs.prerelease }}
+          generateReleaseNotes: true
+          uploadUpdaterJson: true
+          uploadUpdaterSignatures: true
