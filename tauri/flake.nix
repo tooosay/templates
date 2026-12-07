@@ -22,7 +22,6 @@
         packages = with pkgs; [
           toolchain
           pkg-config
-          gobject-introspection
           cargo-tauri
           nodejs
           pnpm
