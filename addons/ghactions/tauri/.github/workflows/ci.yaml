@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+  # release.yaml runs the same checks before building
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  MANIFEST: src-tauri/Cargo.toml
+
+jobs:
+  check:
+    name: Lint, Test & Build frontend
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Needs the checkout above: it reads rust-toolchain.toml, package.json and the lockfiles
+      - name: Setup Tauri (Linux)
+        uses: $/.github/actions/setup-tauri-linux
+
+      # tauri::generate_context! needs the built frontend, so this runs before clippy
+      - name: Build frontend
+        run: pnpm build
+
+      - name: Format
+        run: cargo fmt --manifest-path "$MANIFEST" --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --manifest-path "$MANIFEST" --workspace --all-targets --locked -- -D warnings
+
+      - name: Test
+        run: cargo test --manifest-path "$MANIFEST" --workspace --locked

@@ -1,0 +1,49 @@
+# build
+/target
+src-tauri/target/
+/result
+/result-*
+
+# env / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+mise.local.toml
+.mise.local.toml
+
+# profiling / coverage (cargo-flamegraph, cargo-llvm-cov)
+perf.data*
+flamegraph.svg
+*.profraw
+*.profdata
+/coverage
+lcov.info
+
+# AI tools
+.claude/*
+.codex/*
+.cursor/*
+.continue/*
+.aider*
+
+# logs
+*.log
+
+# OS / editors
+.DS_Store
+Thumbs.db
+*~
+*.swp
+.vscode/
+.idea/
+.direnv/
+
+# node / web
+node_modules/
+dist/
+/pkg
+.cache/
+.vite/
+*.tsbuildinfo

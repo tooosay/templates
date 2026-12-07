@@ -1,0 +1,70 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  # To re-run a release, pick its tag under "Use workflow from"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      prerelease: ${{ steps.release.outputs.prerelease }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history: the tag must be on the default branch
+          persist-credentials: false
+
+      - name: Validate release
+        id: release
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: bash .github/scripts/validate-release.sh
+
+  checks:
+    name: CI
+    uses: $/.github/workflows/ci.yaml
+
+  build:
+    name: Build & draft GitHub Release (Linux)
+    needs: [validate, checks]
+    # The AppImage needs at least this runner's glibc on the user's machine
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: write # create the draft release and upload assets
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Needs the checkout above: it reads rust-toolchain.toml, package.json and the lockfiles
+      - name: Setup Tauri (Linux)
+        uses: $/.github/actions/setup-tauri-linux
+
+      # Signs with the updater key; the Tauri CLI stops if the key is missing.
+      # A draft is not "latest", so installed apps see the update only after you publish it.
+      - name: Build, sign and upload to a draft release
+        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ needs.validate.outputs.tag }}
+          releaseDraft: true
+          prerelease: ${{ needs.validate.outputs.prerelease }}
+          generateReleaseNotes: true

@@ -42,18 +42,13 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: bash .github/scripts/validate-release.sh
 
-      - name: Check formatting
-        run: cargo fmt --all -- --check
-
-      - name: Run Clippy
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
-
-      - name: Run tests
-        run: cargo test --workspace --locked
+  checks:
+    name: CI
+    uses: $/.github/workflows/ci.yaml
 
   publish-oidc:
     name: Publish (Trusted Publishing)
-    needs: validate
+    needs: [validate, checks]
     if: ${{ needs.validate.outputs.packages != '' && needs.validate.outputs.mode == 'oidc' }}
     runs-on: ubuntu-latest
     environment: publish
@@ -77,7 +72,7 @@ jobs:
   # Only for a crate's first publish: repository variable CRATES_PUBLISH_MODE=token
   publish-token:
     name: Publish (API token)
-    needs: validate
+    needs: [validate, checks]
     if: ${{ needs.validate.outputs.packages != '' && needs.validate.outputs.mode == 'token' }}
     runs-on: ubuntu-latest
     environment: publish
@@ -100,11 +95,12 @@ jobs:
 
   github-release:
     name: Create GitHub Release
-    needs: [validate, publish-oidc, publish-token]
+    needs: [validate, checks, publish-oidc, publish-token]
     if: >-
       ${{
         !cancelled() &&
         needs.validate.result == 'success' &&
+        needs.checks.result == 'success' &&
         (
           needs.validate.outputs.packages == '' ||
           needs.publish-oidc.result == 'success' ||
