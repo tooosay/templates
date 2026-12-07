@@ -35,6 +35,13 @@ jobs:
       - name: Setup Tauri (Linux)
         uses: $/.github/actions/setup-tauri-linux
 
+      # Run only if package.json defines these scripts, so each project picks its own tools
+      - name: Lint frontend
+        run: pnpm run --if-present lint
+
+      - name: Typecheck frontend
+        run: pnpm run --if-present typecheck
+
       # tauri::generate_context! needs the built frontend, so this runs before clippy
       - name: Build frontend
         run: pnpm build
