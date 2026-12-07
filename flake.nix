@@ -55,11 +55,11 @@
              revoke the token
         '';
       };
-      ghactions-tauri = {
-        path = ./addons/ghactions/tauri;
-        description = "Addon: GitHub Actions CI + signed updater release (Linux) for Tauri";
+      ghactions-tauri-pnpm = {
+        path = ./addons/ghactions/tauri-pnpm;
+        description = "Addon: GitHub Actions CI + signed updater release (Linux) for Tauri with pnpm";
         welcomeText = ''
-          # GitHub Actions for Tauri (Linux)
+          # GitHub Actions for Tauri with pnpm (Linux)
           CI runs on `main` and PRs. Pushing tag `vX.Y.Z` (= the app version, on `main`) builds the
           Linux bundles and the signed updater files (`latest.json`, `.sig`) into a DRAFT GitHub Release.
           Installed apps see the update only after you publish the draft.
