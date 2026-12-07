@@ -26,6 +26,7 @@
           - Run: `cargo tauri dev`; build: `cargo tauri build`
           - Linux renders with WebKitGTK, not Chromium: check the look in a real browser too
           - Blank or flickering window on some GPUs: `WEBKIT_DISABLE_DMABUF_RENDERER=1 cargo tauri dev`
+          - https inside the WebView fails (TLS not available): add `export GIO_MODULE_DIR="''${pkgs.glib-networking}/lib/gio/modules/"` to shellHook
         '';
       };
       ghactions-rust = {

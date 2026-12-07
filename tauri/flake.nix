@@ -26,26 +26,15 @@
           nodejs
           pnpm
         ];
-        # Tauri v2 on Linux: WebKitGTK 4.1 + GTK 3 + libsoup 3.
+        # Tauri v2 on Linux, as in the NixOS wiki: webkitgtk_4_1 brings GTK 3, libsoup 3, glib and dbus.
         # Libraries go in buildInputs: pkg-config only finds those.
         buildInputs = with pkgs; [
-          at-spi2-atk
-          atkmm
-          cairo
-          gdk-pixbuf
-          glib
-          gtk3
-          harfbuzz
           librsvg
-          libsoup_3
-          pango
           webkitgtk_4_1
-          openssl
         ];
         shellHook = ''
-          # file dialogs need GSettings schemas; https inside the WebView needs glib-networking
-          export XDG_DATA_DIRS="${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}:${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}''${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
-          export GIO_MODULE_DIR="${pkgs.glib-networking}/lib/gio/modules/"
+          # file dialogs need GSettings schemas (GSETTINGS_SCHEMAS_PATH is set by the inputs)
+          export XDG_DATA_DIRS="$GSETTINGS_SCHEMAS_PATH''${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
         '';
       };
       formatter.${system} = pkgs.nixfmt;
