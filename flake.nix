@@ -16,6 +16,18 @@
           - CI / release: `nix flake init -t github:tooosay/templates#ghactions-rust`
         '';
       };
+      tauri = {
+        path = ./tauri;
+        description = "Tauri v2 devShell: rust-overlay toolchain + WebKitGTK 4.1 libs + cargo-tauri + Node/pnpm";
+        welcomeText = ''
+          # Tauri
+          - `git init && git add .` (flakes only see tracked files), then `nix develop`
+          - Scaffold: `pnpm create tauri-app` (or `cargo tauri init` in an existing Vite project)
+          - Run: `cargo tauri dev`; build: `cargo tauri build`
+          - Linux renders with WebKitGTK, not Chromium: check the look in a real browser too
+          - Blank or flickering window on some GPUs: `WEBKIT_DISABLE_DMABUF_RENDERER=1 cargo tauri dev`
+        '';
+      };
       ghactions-rust = {
         path = ./addons/ghactions/rust;
         description = "Addon: GitHub Actions CI + crates.io release for Rust";
