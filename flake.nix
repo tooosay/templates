@@ -79,6 +79,10 @@
              - `plugins.updater.pubkey`: contents of `<app>.key.pub`
              - `plugins.updater.endpoints`: `["https://github.com/<owner>/<repo>/releases/latest/download/latest.json"]`
 
+          ## Frontend checks
+          CI only builds the frontend. To lint or typecheck it, add steps before "Build frontend"
+          in `.github/workflows/ci.yaml` (the release runs them too), e.g. your `lint` and `typecheck` scripts.
+
           ## Repository settings
           - Environment `release`: allow deployments from tags `v*` only;
             secrets `TAURI_SIGNING_PRIVATE_KEY` (contents of the key file) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`
