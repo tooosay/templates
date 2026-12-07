@@ -74,6 +74,7 @@
           3. Signing key: `pnpm tauri signer generate -w ~/.tauri/<app>.key`
              Keep the private key out of the repo and back it up: without it, installed apps can never update again
           4. `src-tauri/tauri.conf.json`:
+             - `version`: the app version; release tags are `v` + this
              - `bundle.createUpdaterArtifacts`: `true`
              - `plugins.updater.pubkey`: contents of `<app>.key.pub`
              - `plugins.updater.endpoints`: `["https://github.com/<owner>/<repo>/releases/latest/download/latest.json"]`
