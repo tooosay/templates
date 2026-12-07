@@ -19,7 +19,7 @@
     in
     {
       devShells.${system}.default = pkgs.mkShell {
-        nativeBuildInputs = with pkgs; [
+        packages = with pkgs; [
           toolchain
           pkg-config
           gobject-introspection
@@ -27,7 +27,8 @@
           nodejs
           pnpm
         ];
-        # Tauri v2 on Linux: WebKitGTK 4.1 + GTK 3 + libsoup 3
+        # Tauri v2 on Linux: WebKitGTK 4.1 + GTK 3 + libsoup 3.
+        # Libraries go in buildInputs: pkg-config only finds those.
         buildInputs = with pkgs; [
           at-spi2-atk
           atkmm
