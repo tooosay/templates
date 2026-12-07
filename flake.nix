@@ -55,11 +55,11 @@
              revoke the token
         '';
       };
-      ghactions-tauri = {
-        path = ./addons/ghactions/tauri;
-        description = "Addon: GitHub Actions CI + signed updater release (Linux) for Tauri";
+      ghactions-tauri-pnpm = {
+        path = ./addons/ghactions/tauri-pnpm;
+        description = "Addon: GitHub Actions CI + signed updater release (Linux) for Tauri with pnpm";
         welcomeText = ''
-          # GitHub Actions for Tauri (Linux)
+          # GitHub Actions for Tauri with pnpm (Linux)
           CI runs on `main` and PRs. Pushing tag `vX.Y.Z` (= the app version, on `main`) builds the
           Linux bundles and the signed updater files (`latest.json`, `.sig`) into a DRAFT GitHub Release.
           Installed apps see the update only after you publish the draft.
@@ -78,6 +78,10 @@
              - `bundle.createUpdaterArtifacts`: `true`
              - `plugins.updater.pubkey`: contents of `<app>.key.pub`
              - `plugins.updater.endpoints`: `["https://github.com/<owner>/<repo>/releases/latest/download/latest.json"]`
+
+          ## Frontend checks
+          CI only builds the frontend. To lint or typecheck it, add steps before "Build frontend"
+          in `.github/workflows/ci.yaml` (the release runs them too), e.g. your `lint` and `typecheck` scripts.
 
           ## Repository settings
           - Environment `release`: allow deployments from tags `v*` only;

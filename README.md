@@ -23,7 +23,7 @@ Added to an existing project the same way (existing files are never overwritten)
 | addon | contents |
 |---|---|
 | `ghactions-rust` | `.github/`: CI, crates.io + GitHub release on `v*` tags, Dependabot |
-| `ghactions-tauri` | `.github/`: CI, Linux bundles + signed updater files in a draft GitHub release on `v*` tags, Dependabot |
+| `ghactions-tauri-pnpm` | `.github/` for a pnpm frontend: CI, Linux bundles + signed updater files in a draft GitHub release on `v*` tags, Dependabot |
 
 Release publishes via crates.io Trusted Publishing (environment `publish`). For a crate's first publish, set repo variable `CRATES_PUBLISH_MODE=token` and secret `CRATES_IO_TOKEN` in `publish`, then remove both.
 
